@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Content Agent Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-hover: #334155;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-light: #60a5fa;
+            --green: #22c55e;
+            --green-bg: rgba(34, 197, 94, 0.15);
+            --red: #ef4444;
+            --red-bg: rgba(239, 68, 68, 0.15);
+            --yellow: #eab308;
+            --yellow-bg: rgba(234, 179, 8, 0.15);
+            --purple: #a855f7;
+            --cyan: #06b6d4;
+            --orange: #f97316;
+            --border: #334155;
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Top Bar */
+        .topbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .topbar h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .topbar h1 .dot {
+            width: 10px; height: 10px;
+            background: var(--green);
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .topbar-meta {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .topbar-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn:hover { background: var(--bg-card-hover); }
+
+        .btn-primary {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .btn-primary:hover { background: var(--primary-light); }
+
+        /* Dashboard Layout */
+        .dashboard {
+            padding: 24px 32px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* KPI Cards Row */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .kpi-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .kpi-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .kpi-value.green { color: var(--green); }
+        .kpi-value.red { color: var(--red); }
+        .kpi-value.blue { color: var(--primary-light); }
+        .kpi-value.yellow { color: var(--yellow); }
+        .kpi-value.purple { color: var(--purple); }
+        .kpi-value.cyan { color: var(--cyan); }
+
+        /* Charts Row */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+        }
+
+        .chart-card h3 {
+            font-size: 1rem;
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 280px;
+        }
+
+        /* Sites Grid */
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sites-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .site-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            transition: transform 0.2s;
+        }
+
+        .site-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .site-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+
+        .site-name {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .site-niche {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-live {
+            background: var(--green-bg);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .status-building {
+            background: var(--yellow-bg);
+            color: var(--yellow);
+            border: 1px solid rgba(234, 179, 8, 0.3);
+        }
+
+        .status-offline {
+            background: var(--red-bg);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .site-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .site-stat {
+            text-align: center;
+        }
+
+        .site-stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .site-stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .site-progress {
+            margin-top: 14px;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Recent Articles Table */
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 10px 14px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 12px 14px;
+            font-size: 0.9rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .seo-score {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .seo-high { background: var(--green-bg); color: var(--green); }
+        .seo-mid { background: var(--yellow-bg); color: var(--yellow); }
+        .seo-low { background: var(--red-bg); color: var(--red); }
+
+        /* Cost Breakdown */
+        .cost-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .cost-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .cost-item:last-child { border-bottom: none; }
+
+        .cost-label { color: var(--text-muted); font-size: 0.9rem; }
+
+        .cost-value { font-weight: 600; }
+
+        .cost-free { color: var(--green); }
+
+        /* Adsense Banner */
+        .adsense-banner {
+            background: linear-gradient(135deg, #1e3a5f, #1e293b);
+            border: 1px solid var(--primary);
+            border-radius: var(--radius);
+            padding: 20px 28px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .adsense-banner.enabled {
+            background: linear-gradient(135deg, #14532d, #1e293b);
+            border-color: var(--green);
+        }
+
+        .adsense-banner h3 { font-size: 1rem; }
+        .adsense-banner p { color: var(--text-muted); font-size: 0.85rem; margin-top: 4px; }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .dashboard { padding: 16px; }
+            .charts-row { grid-template-columns: 1fr; }
+            .sites-grid { grid-template-columns: 1fr; }
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+            .topbar { padding: 12px 16px; flex-wrap: wrap; gap: 10px; }
+        }
+
+        @media (max-width: 500px) {
+            .kpi-row { grid-template-columns: 1fr; }
+        }
+
+        /* Refresh animation */
+        .spin { animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+    <div>
+        <h1><span class="dot"></span> Content Agent Dashboard</h1>
+        <div class="topbar-meta">Last updated: <span id="lastUpdated">2026-05-25T00:56:06</span></div>
+    </div>
+    <div class="topbar-actions">
+        <button class="btn" onclick="location.reload()">&#x21bb; Refresh</button>
+    </div>
+</div>
+
+<div class="dashboard">
+
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-label">Live Websites</div>
+            <div class="kpi-value green">6 <span style="font-size:1rem;color:var(--text-muted)">/ 6</span></div>
+            <div class="kpi-sub">0 building</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Total Articles</div>
+            <div class="kpi-value blue">42</div>
+            <div class="kpi-sub">1 days running</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Est. Monthly Revenue</div>
+            <div class="kpi-value green">$0.00</div>
+            <div class="kpi-sub">$0.00/day</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Monthly Cost</div>
+            <div class="kpi-value yellow">$0.00</div>
+            <div class="kpi-sub">$0.0030 per article</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Est. Monthly Profit</div>
+            <div class="kpi-value red">$-3.78</div>
+            <div class="kpi-sub">Revenue - Costs</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Est. Monthly Traffic</div>
+            <div class="kpi-value cyan">660</div>
+            <div class="kpi-sub">page views (estimated)</div>
+        </div>
+        
+    </div>
+
+    <!-- AdSense Status Banner -->
+    <div class="adsense-banner ">
+        <div>
+            
+            <h3>&#x26A0;&#xFE0F; Google AdSense Not Connected</h3>
+            <p>Build up content first (60+ articles recommended), then apply at adsense.google.com</p>
+            
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+        <div class="chart-card">
+            <h3>Articles Published Over Time</h3>
+            <div class="chart-wrapper">
+                <canvas id="articlesChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card">
+            <h3>Articles by Site</h3>
+            <div class="chart-wrapper">
+                <canvas id="siteDistChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="charts-row">
+        <div class="chart-card">
+            <h3>Real Traffic by Site (Last 14 Days - GitHub Pages)</h3>
+            <div class="chart-wrapper">
+                <canvas id="trafficChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card">
+            <h3>Cost Breakdown</h3>
+            <div style="padding: 10px 0;">
+                <div class="cost-item">
+                    <span class="cost-label">OpenAI API</span>
+                    <span class="cost-value">$0.00</span>
+                </div>
+                <div class="cost-item">
+                    <span class="cost-label">Hosting (GitHub Pages)</span>
+                    <span class="cost-value cost-free">FREE</span>
+                </div>
+                <div class="cost-item">
+                    <span class="cost-label">Custom Domains</span>
+                    <span class="cost-value cost-free">FREE (using .github.io)</span>
+                </div>
+                <div class="cost-item" style="border-top: 2px solid var(--border); padding-top: 14px; margin-top: 4px;">
+                    <span class="cost-label" style="font-weight:600; color: var(--text);">Total Spent</span>
+                    <span class="cost-value" style="font-size: 1.2rem;">$0.00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sites Grid -->
+    <div class="section-title">&#x1F310; Your Websites</div>
+    <div class="sites-grid">
+        
+        <div class="site-card">
+            <div class="site-header">
+                <div>
+                    <div class="site-name">Tech Gadget Hub</div>
+                    <div class="site-niche">Technology &amp; Gadgets</div>
+                </div>
+                
+                <span class="status-badge status-live">Live</span>
+                
+            </div>
+
+            <div class="site-stats">
+                <div class="site-stat">
+                    <div class="site-stat-value">7</div>
+                    <div class="site-stat-label">Articles</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Views (14d)</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Visitors (14d)</div>
+                </div>
+            </div>
+
+            <div class="site-stats" style="margin-top: 8px;">
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">78</div>
+                    <div class="site-stat-label">SEO Score</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">4,813</div>
+                    <div class="site-stat-label">Total Words</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">120</div>
+                    <div class="site-stat-label">Est. Monthly</div>
+                </div>
+            </div>
+
+            
+
+            <div class="site-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 11.666666666666666%; background: var(--primary);"></div>
+                </div>
+                <div class="progress-label">
+                    <span>AdSense Readiness</span>
+                    <span>7/60 articles</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="site-card">
+            <div class="site-header">
+                <div>
+                    <div class="site-name">Health Wellness Daily</div>
+                    <div class="site-niche">Health &amp; Wellness</div>
+                </div>
+                
+                <span class="status-badge status-live">Live</span>
+                
+            </div>
+
+            <div class="site-stats">
+                <div class="site-stat">
+                    <div class="site-stat-value">7</div>
+                    <div class="site-stat-label">Articles</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Views (14d)</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Visitors (14d)</div>
+                </div>
+            </div>
+
+            <div class="site-stats" style="margin-top: 8px;">
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">79</div>
+                    <div class="site-stat-label">SEO Score</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">5,019</div>
+                    <div class="site-stat-label">Total Words</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">120</div>
+                    <div class="site-stat-label">Est. Monthly</div>
+                </div>
+            </div>
+
+            
+
+            <div class="site-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 11.666666666666666%; background: var(--primary);"></div>
+                </div>
+                <div class="progress-label">
+                    <span>AdSense Readiness</span>
+                    <span>7/60 articles</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="site-card">
+            <div class="site-header">
+                <div>
+                    <div class="site-name">Smart Money Guide</div>
+                    <div class="site-niche">Personal Finance</div>
+                </div>
+                
+                <span class="status-badge status-live">Live</span>
+                
+            </div>
+
+            <div class="site-stats">
+                <div class="site-stat">
+                    <div class="site-stat-value">7</div>
+                    <div class="site-stat-label">Articles</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Views (14d)</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Visitors (14d)</div>
+                </div>
+            </div>
+
+            <div class="site-stats" style="margin-top: 8px;">
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">78</div>
+                    <div class="site-stat-label">SEO Score</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">4,856</div>
+                    <div class="site-stat-label">Total Words</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">60</div>
+                    <div class="site-stat-label">Est. Monthly</div>
+                </div>
+            </div>
+
+            
+
+            <div class="site-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 11.666666666666666%; background: var(--primary);"></div>
+                </div>
+                <div class="progress-label">
+                    <span>AdSense Readiness</span>
+                    <span>7/60 articles</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="site-card">
+            <div class="site-header">
+                <div>
+                    <div class="site-name">Usa Travel Explorer</div>
+                    <div class="site-niche">Travel</div>
+                </div>
+                
+                <span class="status-badge status-live">Live</span>
+                
+            </div>
+
+            <div class="site-stats">
+                <div class="site-stat">
+                    <div class="site-stat-value">7</div>
+                    <div class="site-stat-label">Articles</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Views (14d)</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Visitors (14d)</div>
+                </div>
+            </div>
+
+            <div class="site-stats" style="margin-top: 8px;">
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">79</div>
+                    <div class="site-stat-label">SEO Score</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">5,060</div>
+                    <div class="site-stat-label">Total Words</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">90</div>
+                    <div class="site-stat-label">Est. Monthly</div>
+                </div>
+            </div>
+
+            
+
+            <div class="site-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 11.666666666666666%; background: var(--primary);"></div>
+                </div>
+                <div class="progress-label">
+                    <span>AdSense Readiness</span>
+                    <span>7/60 articles</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="site-card">
+            <div class="site-header">
+                <div>
+                    <div class="site-name">Recipe Kitchen Usa</div>
+                    <div class="site-niche">Recipes &amp; Food</div>
+                </div>
+                
+                <span class="status-badge status-live">Live</span>
+                
+            </div>
+
+            <div class="site-stats">
+                <div class="site-stat">
+                    <div class="site-stat-value">7</div>
+                    <div class="site-stat-label">Articles</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Views (14d)</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Visitors (14d)</div>
+                </div>
+            </div>
+
+            <div class="site-stats" style="margin-top: 8px;">
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">80</div>
+                    <div class="site-stat-label">SEO Score</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">5,224</div>
+                    <div class="site-stat-label">Total Words</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">120</div>
+                    <div class="site-stat-label">Est. Monthly</div>
+                </div>
+            </div>
+
+            
+
+            <div class="site-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 11.666666666666666%; background: var(--primary);"></div>
+                </div>
+                <div class="progress-label">
+                    <span>AdSense Readiness</span>
+                    <span>7/60 articles</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="site-card">
+            <div class="site-header">
+                <div>
+                    <div class="site-name">Usa News Digest</div>
+                    <div class="site-niche">News &amp; Trends</div>
+                </div>
+                
+                <span class="status-badge status-live">Live</span>
+                
+            </div>
+
+            <div class="site-stats">
+                <div class="site-stat">
+                    <div class="site-stat-value">7</div>
+                    <div class="site-stat-label">Articles</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Views (14d)</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value">0</div>
+                    <div class="site-stat-label">Visitors (14d)</div>
+                </div>
+            </div>
+
+            <div class="site-stats" style="margin-top: 8px;">
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">80</div>
+                    <div class="site-stat-label">SEO Score</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">5,091</div>
+                    <div class="site-stat-label">Total Words</div>
+                </div>
+                <div class="site-stat">
+                    <div class="site-stat-value" style="font-size:1rem;">150</div>
+                    <div class="site-stat-label">Est. Monthly</div>
+                </div>
+            </div>
+
+            
+
+            <div class="site-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 11.666666666666666%; background: var(--primary);"></div>
+                </div>
+                <div class="progress-label">
+                    <span>AdSense Readiness</span>
+                    <span>7/60 articles</span>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- Top Articles Table -->
+    <div class="table-card">
+        <h3 class="section-title">&#x1F4DD; Recent Articles</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Site</th>
+                    <th>Words</th>
+                    <th>SEO Score</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                
+                <tr>
+                    <td>How I Get Free Traffic From Chatgpt In 2025 (Aio Vs Seo)</td>
+                    <td>Tech Gadget Hub</td>
+                    <td>780</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            83
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-25</td>
+                </tr>
+                
+                <tr>
+                    <td>Weekly Health Horoscope Predictions, May 24 To May 30, 2026:...</td>
+                    <td>Health Wellness Daily</td>
+                    <td>859</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            83
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-25</td>
+                </tr>
+                
+                <tr>
+                    <td>Best High-Yield Savings Accounts For May 2026: Up To 5.00%</td>
+                    <td>Smart Money Guide</td>
+                    <td>782</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            83
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-25</td>
+                </tr>
+                
+                <tr>
+                    <td>Mackinac Island Named Best Summer Travel Destination For 202...</td>
+                    <td>Usa Travel Explorer</td>
+                    <td>742</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            83
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-25</td>
+                </tr>
+                
+                <tr>
+                    <td>Spice Up Your Cooking Skills With Help From Your Phone</td>
+                    <td>Recipe Kitchen Usa</td>
+                    <td>757</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            83
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-25</td>
+                </tr>
+                
+                <tr>
+                    <td>Current Epidemic Trends (Based On Rt) For States | Cfa: Mode...</td>
+                    <td>Usa News Digest</td>
+                    <td>885</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            83
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-25</td>
+                </tr>
+                
+                <tr>
+                    <td>How to Speed Up a Slow Windows PC Without Spending Money</td>
+                    <td>Tech Gadget Hub</td>
+                    <td>669</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            80
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-25</td>
+                </tr>
+                
+                <tr>
+                    <td>How to Set Up a Home Office for Under $300: Complete Guide</td>
+                    <td>Tech Gadget Hub</td>
+                    <td>682</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            80
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-24</td>
+                </tr>
+                
+                <tr>
+                    <td>Mechanical Keyboards vs Membrane: Which Should You Buy in 20...</td>
+                    <td>Tech Gadget Hub</td>
+                    <td>675</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            80
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-24</td>
+                </tr>
+                
+                <tr>
+                    <td>Intermittent Fasting: Does It Actually Work for Weight Loss?</td>
+                    <td>Health Wellness Daily</td>
+                    <td>736</td>
+                    <td>
+                        
+                        <span class="seo-score seo-high">
+                            80
+                        </span>
+                    </td>
+                    <td style="color: var(--text-muted);">2026-05-25</td>
+                </tr>
+                
+                
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- Charts JS -->
+<script>
+const CHART_COLORS = ['#3b82f6', '#22c55e', '#a855f7', '#f97316', '#06b6d4', '#ef4444'];
+
+// Articles over time chart
+const historyData = [];
+
+if (historyData.length > 0) {
+    new Chart(document.getElementById('articlesChart'), {
+        type: 'bar',
+        data: {
+            labels: historyData.map(d => d.date),
+            datasets: [{
+                label: 'Articles Published',
+                data: historyData.map(d => d.articles),
+                backgroundColor: '#3b82f680',
+                borderColor: '#3b82f6',
+                borderWidth: 1,
+                borderRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', maxRotation: 45 } },
+                y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8', stepSize: 1 }, beginAtZero: true }
+            }
+        }
+    });
+} else {
+    document.getElementById('articlesChart').parentElement.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;">No history data yet. Run the agent first!</div>';
+}
+
+// Site distribution donut
+const siteData = [{"name": "Tech Gadget Hub", "count": 7}, {"name": "Health Wellness Daily", "count": 7}, {"name": "Smart Money Guide", "count": 7}, {"name": "Usa Travel Explorer", "count": 7}, {"name": "Recipe Kitchen Usa", "count": 7}, {"name": "Usa News Digest", "count": 7}];
+
+new Chart(document.getElementById('siteDistChart'), {
+    type: 'doughnut',
+    data: {
+        labels: siteData.map(s => s.name),
+        datasets: [{
+            data: siteData.map(s => s.count),
+            backgroundColor: CHART_COLORS,
+            borderColor: '#1e293b',
+            borderWidth: 3,
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { color: '#94a3b8', padding: 12, font: { size: 11 } }
+            }
+        }
+    }
+});
+
+// Traffic chart - shows real GitHub views (14d) + estimated monthly
+const trafficData = [{"name": "Tech Gadget Hub", "visitors": 120, "real_views": 0, "real_uniques": 0}, {"name": "Health Wellness Daily", "visitors": 120, "real_views": 0, "real_uniques": 0}, {"name": "Smart Money Guide", "visitors": 60, "real_views": 0, "real_uniques": 0}, {"name": "Usa Travel Explorer", "visitors": 90, "real_views": 0, "real_uniques": 0}, {"name": "Recipe Kitchen Usa", "visitors": 120, "real_views": 0, "real_uniques": 0}, {"name": "Usa News Digest", "visitors": 150, "real_views": 0, "real_uniques": 0}];
+const hasRealTraffic = trafficData.some(s => s.real_views > 0);
+
+new Chart(document.getElementById('trafficChart'), {
+    type: 'bar',
+    data: {
+        labels: trafficData.map(s => s.name),
+        datasets: [
+            {
+                label: 'Real Views (14 days)',
+                data: trafficData.map(s => s.real_views),
+                backgroundColor: '#22c55e80',
+                borderColor: '#22c55e',
+                borderWidth: 1,
+                borderRadius: 6,
+            },
+            {
+                label: 'Real Unique Visitors (14d)',
+                data: trafficData.map(s => s.real_uniques),
+                backgroundColor: '#06b6d480',
+                borderColor: '#06b6d4',
+                borderWidth: 1,
+                borderRadius: 6,
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: {
+            legend: {
+                display: true,
+                position: 'top',
+                labels: { color: '#94a3b8', padding: 12, font: { size: 11 } }
+            }
+        },
+        scales: {
+            x: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' }, beginAtZero: true },
+            y: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } }
+        }
+    }
+});
+</script>
+
+</body>
+</html>
